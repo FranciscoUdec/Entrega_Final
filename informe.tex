@@ -1,0 +1,461 @@
+% ==============================================================================
+% informe.tex  ->  informe.pdf
+% Proyecto final: Rendimiento escolar 2025 - Educación pública vs.
+% particular subvencionada
+% Autores: Francisco Inostroza y Sebastián Navarrete
+% ==============================================================================
+% -----------------------------------------------------------------------------
+\documentclass[12pt]{article}
+
+\usepackage[T1]{fontenc}               % tildes y ñ correctas en el PDF
+\usepackage[spanish,es-tabla]{babel}   % español: "Resumen", "Tabla", "Figura"
+\usepackage{lmodern}                   % tipografía
+
+\usepackage[margin=2.5cm]{geometry}    % márgenes de 2,5 cm
+\usepackage{setspace}                  % interlineado
+\onehalfspacing                        % interlineado 1,5
+
+\usepackage{amsmath}                   % ecuaciones
+\usepackage{graphicx}                  % imágenes (\includegraphics)
+\usepackage{float}                     % opción [H] para figuras y tablas
+\usepackage{booktabs}                  % líneas de tabla (\toprule, \midrule...)
+
+% siunitx: las tablas que escribe Scripts/04_tablas.R ponen cada número dentro
+% de \num{...}; este paquete imprime la coma decimal y el punto de miles.
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}, group-separator={.}, group-minimum-digits=4}
+
+\usepackage[hidelinks]{hyperref}       % siempre el último paquete
+
+\title{\textbf{¿Aprueban menos los estudiantes de la educación pública?}\\[0.3em]
+\large Tasas de aprobación en establecimientos públicos y particulares
+subvencionados de Chile, comparando dentro de una misma región y zona (2025)}
+\author{Francisco Inostroza \and Sebastián Navarrete\\[0.5em]
+\small Fundamentos de Programación para Análisis Económico · UdeC-EAN\\
+\small Repositorio: \url{https://github.com/FranciscoUdec/Entrega_Final}}
+\date{3 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Usamos la base de Rendimiento por Estudiante 2025 del MINEDUC para comparar la
+probabilidad de aprobar el año escolar entre estudiantes de establecimientos
+públicos (municipales y SLEP) y particulares subvencionados, dentro de una misma
+región y zona urbana o rural. Con 2,6 millones de estudiantes de básica y media
+regular, la diferencia bruta es de $-0{,}53$ puntos porcentuales (pp) en contra
+de la educación pública. Al comparar dentro de cada celda región $\times$ zona la
+brecha crece a $-0{,}71$ pp, y al controlar por sexo, edad y nivel queda en
+$-0{,}49$ pp. Aunque parece pequeña frente a tasas de aprobación cercanas al
+98\,\%, equivale a cerca de un 30\,\% más de reprobación relativa. La brecha
+se concentra en las zonas urbanas: en las rurales, en la mayoría de las regiones
+la educación pública aprueba más. Los resultados describen una asociación y no
+un efecto causal del tipo de establecimiento.
+\end{abstract}
+
+% ------------------------------------------------------------------------------
+\section{Introducción}
+% ------------------------------------------------------------------------------
+
+La educación escolar chilena con financiamiento público se reparte entre dos
+grandes tipos de sostenedor: los establecimientos públicos, administrados por
+municipios o, de manera creciente, por los Servicios Locales de Educación Pública
+(SLEP), y los particulares subvencionados, de gestión privada pero financiados
+con la subvención estatal. Ambos reciben a la gran mayoría de los estudiantes del
+país, por lo que conocer si sus resultados difieren es relevante para la política
+educativa.
+
+Nuestra pregunta es:
+
+\begin{quote}
+\textit{¿Los estudiantes de colegios públicos (municipales y SLEP) tienen una
+menor tasa de aprobación que los de particulares subvencionados, comparando
+dentro de una misma región y zona de ruralidad?}
+\end{quote}
+
+La comparación dentro de región y zona importa porque los establecimientos
+públicos están mucho más presentes en zonas rurales que los particulares
+subvencionados, y la aprobación varía entre territorios. Si se comparan los
+promedios nacionales sin más, la diferencia podría deberse a dónde están los
+colegios y no al tipo de establecimiento. Separar ambas cosas sirve, por ejemplo,
+para que el MINEDUC y los SLEP focalicen sus programas de apoyo en los
+territorios donde la brecha efectivamente existe.
+
+El resto del informe se organiza así: la sección~\ref{sec:datos} describe los
+datos y la limpieza; la sección~\ref{sec:metodo}, el modelo; la
+sección~\ref{sec:resultados} presenta los resultados; la
+sección~\ref{sec:limitaciones} discute las limitaciones, y la
+sección~\ref{sec:conclusion} concluye. El anexo~\ref{sec:reproducir} explica
+cómo reproducir todo desde los datos crudos.
+
+% ------------------------------------------------------------------------------
+\section{Datos}\label{sec:datos}
+% ------------------------------------------------------------------------------
+
+\subsection{Fuente}
+
+Usamos la base \textit{Rendimiento por Estudiante 2025} del Centro de Estudios
+del MINEDUC, publicada en su portal de datos abiertos
+(\url{https://datosabiertos.mineduc.cl/rendimiento-por-estudiante-2/}) y
+descargada el 12 de noviembre de 2026. Es un archivo CSV separado por punto y
+coma, con un registro por estudiante matriculado en el año escolar 2025 y su
+situación final al cierre del año. La base cruda tiene 3.540.980 registros y
+cobertura nacional. El archivo original se guarda comprimido y sin editar en
+\texttt{Data/Raw/}.
+
+\subsection{Población de estudio y limpieza}
+
+La limpieza se hace en Stata (\texttt{Scripts/01\_limpieza.do}). Aplicamos los
+siguientes filtros, en orden; entre paréntesis, los registros que quedan después
+de cada uno, según el \textit{log} del script:
+
+\begin{enumerate}
+  \item Establecimientos en funcionamiento (3.540.327).
+  \item Dependencia municipal, particular subvencionada o SLEP (3.175.921). Se
+        excluyen los particulares pagados y los de administración delegada,
+        porque la pregunta compara solo colegios con financiamiento público.
+  \item Enseñanza básica de niños y media regular de jóvenes, humanista-científica
+        y técnico-profesional (2.848.717). Se excluyen la educación de adultos y
+        la especial, que tienen reglas de promoción distintas.
+  \item Situación final promovido, reprobado o retirado (2.650.192). Se excluyen
+        los trasladados (6,7\,\% de la base cruda), porque su situación final se
+        registra en el establecimiento de destino, y 6.264 registros sin
+        situación final.
+  \item Sexo registral informado y edad no perdida (2.650.105). La edad venía como
+        texto por 372 celdas en blanco en la base cruda, que convertimos a número
+        y quedan como faltantes; después de los filtros anteriores solo quedaban
+        75 casos sin edad y 12 sin sexo informado, que eliminamos.
+\end{enumerate}
+
+La muestra final tiene \textbf{2.650.105 estudiantes}. No hay
+\textit{outliers} que tratar en la variable dependiente porque es binaria; la
+edad la usamos tal como viene, porque una edad alta para el curso refleja
+rezago escolar, que es justamente lo que queremos controlar.
+
+\subsection{Variables}
+
+\begin{itemize}
+  \item \textbf{Aprobación} (\texttt{aprueba}): 1 si el estudiante fue promovido
+        y 0 si reprobó. Los retirados quedan como faltantes, de modo que la tasa
+        de aprobación es promovidos sobre promovidos más reprobados
+        (2.617.806 estudiantes evaluados).
+  \item \textbf{Aprobación amplia} (\texttt{aprueba\_amplia}): 1 si fue promovido
+        y 0 si reprobó \emph{o se retiró}. La usamos como prueba de robustez,
+        porque retirarse también es una forma de no terminar el año.
+  \item \textbf{Pública} (\texttt{publico}): 1 si el establecimiento es municipal
+        o SLEP y 0 si es particular subvencionado. En un modelo separamos
+        municipal y SLEP.
+  \item \textbf{Celda región $\times$ zona} (\texttt{reg\_rural}): combina las 16
+        regiones con la zona urbana o rural del establecimiento, lo que da 32
+        celdas.
+  \item \textbf{Controles}: sexo (\texttt{mujer}), edad al 30 de junio
+        (\texttt{edad}) y nivel y grado (\texttt{nivel}: 1.º a 8.º básico y
+        1.º a 4.º medio, separando HC y TP).
+\end{itemize}
+
+\subsection{Estadística descriptiva}
+
+La tabla~\ref{tab:desc} resume la muestra por dependencia. El 58,7\,\% de los
+estudiantes asiste a un particular subvencionado. Las tasas de aprobación son
+altas en todos los grupos (sobre 97,7\,\%), pero la educación pública aprueba
+algo menos y tiene más retirados, por lo que la diferencia se amplía con la
+definición amplia. La columna de ruralidad muestra el punto que motiva la
+comparación dentro de zona: el 15,6\,\% de los estudiantes de la educación
+pública está en un establecimiento rural, frente a solo 4,1\,\% en los
+particulares subvencionados.
+
+\begin{table}[H]
+\centering
+\caption{La educación pública aprueba algo menos, tiene más retirados y es mucho más rural}
+\label{tab:desc}
+\small
+\input{Output/tablas/tabla_descriptivos.tex}
+\par\smallskip{\footnotesize \textit{Nota:} Básica y media regular de niños y jóvenes, año escolar 2025. Tasa de
+aprobación: promovidos sobre promovidos más reprobados. Tasa amplia: promovidos
+sobre el total, contando a los retirados como no aprobados. Fuente: MINEDUC,
+Rendimiento por estudiante 2025. Elaboración propia con
+\texttt{01\_limpieza.do} y \texttt{04\_tablas.R}.\par}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\section{Metodología}\label{sec:metodo}
+% ------------------------------------------------------------------------------
+
+Estimamos un modelo de probabilidad lineal por mínimos cuadrados ordinarios en
+Stata (\texttt{Scripts/02\_modelos.do}). El modelo principal es:
+\begin{equation}
+\text{aprueba}_i = \alpha + \beta\,\text{Pública}_{e(i)}
+ + \gamma\,\text{Mujer}_i + \theta\,\text{Edad}_i
+ + \lambda_{n(i)} + \delta_{c(i)} + \varepsilon_i ,
+\label{eq:modelo}
+\end{equation}
+donde $i$ es el estudiante, $e(i)$ su establecimiento, $\lambda_{n(i)}$ un efecto
+fijo de nivel y grado y $\delta_{c(i)}$ un efecto fijo de la celda región
+$\times$ zona. Con los efectos fijos de celda, $\beta$ compara a estudiantes de
+colegios públicos y particulares subvencionados \emph{de la misma región y la
+misma zona}. Como la variable dependiente es 0/1, $\beta \times 100$ es la
+diferencia en la probabilidad de aprobar, en puntos porcentuales.
+
+Elegimos el modelo lineal y no un logit porque su coeficiente se lee
+directamente como una diferencia en puntos porcentuales, que es lo que
+queremos comunicar. Estimamos cinco especificaciones:
+
+\begin{itemize}
+  \item \textbf{M1}: solo \texttt{publico} (la diferencia bruta).
+  \item \textbf{M2}: agrega los efectos fijos de celda región $\times$ zona.
+  \item \textbf{M3}: agrega sexo, edad y nivel. Es el modelo principal.
+  \item \textbf{M4}: igual a M3, pero con la aprobación amplia (retirados = 0).
+  \item \textbf{M5}: igual a M3, pero separa municipal y SLEP, con particular
+        subvencionado como base.
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+\section{Resultados}\label{sec:resultados}
+% ------------------------------------------------------------------------------
+
+\subsection{Lo que muestran los datos por región y zona}
+
+La figura~\ref{fig:tasas} muestra la tasa de aprobación de cada grupo en cada
+región, separando zonas urbanas y rurales, y la figura~\ref{fig:brecha} resume
+la diferencia entre ambos. El patrón es claro y distinto según la zona:
+
+\begin{itemize}
+  \item En las \textbf{zonas urbanas}, la educación pública aprueba menos en las
+        16 regiones. La brecha va desde unos $-0{,}3$ pp en la Metropolitana y la
+        Araucanía hasta cerca de $-1{,}5$ pp en Tarapacá, Antofagasta y Los Lagos.
+  \item En las \textbf{zonas rurales}, el signo se invierte en la mayoría de las
+        regiones: la educación pública aprueba más en 9 de las 13 regiones con
+        datos suficientes, con diferencias de hasta unos $+2$ pp en O'Higgins y
+        la Araucanía. Las excepciones son Atacama (cerca de $-3$ pp), Tarapacá y
+        Valparaíso; en Ñuble la diferencia es prácticamente nula.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{Output/figuras/fig1_tasas_region_zona.png}
+\caption{En zonas urbanas la educación pública aprueba menos en todas las
+regiones; en zonas rurales suele aprobar más}
+\label{fig:tasas}
+\par\smallskip{\footnotesize \textit{Nota:} Cada punto es la tasa de aprobación (promovidos sobre promovidos más
+reprobados) de un grupo en una región y zona. Se omiten las celdas donde algún
+grupo tiene menos de 100 estudiantes evaluados. Fuente: MINEDUC, Rendimiento por
+estudiante 2025. Elaboración propia con \texttt{03\_graficos.R}.\par}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{Output/figuras/fig2_brecha_region_zona.png}
+\caption{La brecha pública menos particular subvencionado es negativa en todas
+las zonas urbanas y positiva en la mayoría de las rurales}
+\label{fig:brecha}
+\par\smallskip{\footnotesize \textit{Nota:} Brecha en puntos porcentuales entre la tasa de aprobación de la educación
+pública y la de particulares subvencionados, en cada región y zona. Se omiten
+las celdas donde algún grupo tiene menos de 100 estudiantes evaluados. Fuente:
+MINEDUC, Rendimiento por estudiante 2025. Elaboración propia con
+\texttt{03\_graficos.R}.\par}
+\end{figure}
+
+\subsection{Resultados de la regresión}
+
+La tabla~\ref{tab:modelos} presenta el coeficiente de \texttt{publico} en cada
+modelo y la figura~\ref{fig:coef} lo muestra con su intervalo de confianza.
+
+\begin{table}[H]
+\centering
+\caption{Estudiar en un establecimiento público se asocia a una probabilidad de
+aprobar alrededor de 0,5 pp menor}
+\label{tab:modelos}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{Output/tablas/tabla_modelos.tex}
+\par\smallskip{\footnotesize \textit{Nota:} Modelos de probabilidad lineal estimados por MCO. Variable dependiente:
+\texttt{aprueba} (1 = promovido, 0 = reprobado); M4 usa \texttt{aprueba\_amplia}
+(retirados = 0). Categoría base: particular subvencionado. Coeficientes y
+errores estándar multiplicados por 100 (puntos porcentuales). Controles: sexo,
+edad y nivel-grado. EF: efectos fijos. Los $R^2$ son 0,0004 (M1), 0,0012 (M2),
+0,0171 (M3 y M5) y 0,0258 (M4). Todos los coeficientes son significativos al
+1\,\%. Fuente: MINEDUC, Rendimiento por estudiante 2025. Elaboración propia con
+\texttt{02\_modelos.do} y \texttt{04\_tablas.R}.\par}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{Output/figuras/fig3_coeficientes.png}
+\caption{La brecha es negativa en todas las especificaciones y se duplica al
+contar a los retirados como no aprobados}
+\label{fig:coef}
+\par\smallskip{\footnotesize \textit{Nota:} Coeficiente de \texttt{publico} (o de municipal y SLEP en M5) en puntos
+porcentuales, con intervalo de confianza al 95\,\%. Fuente: MINEDUC, Rendimiento
+por estudiante 2025. Modelos estimados en Stata (\texttt{02\_modelos.do}),
+gráfico en R (\texttt{03\_graficos.R}).\par}
+\end{figure}
+
+\paragraph{Diferencia bruta (M1).} Sin controles, los estudiantes de la
+educación pública tienen una probabilidad de aprobar 0,53 pp menor que los de
+particulares subvencionados (97,83\,\% frente a 98,36\,\%).
+
+\paragraph{Dentro de región y zona (M2).} Al comparar dentro de cada celda la
+brecha \emph{crece} a 0,71 pp. Esto va en contra de lo que esperábamos en la
+propuesta, donde anticipamos que la brecha se achicaría. La explicación está en
+la tabla~\ref{tab:desc} y la figura~\ref{fig:tasas}: la educación pública está
+sobrerrepresentada en zonas rurales, y ahí su tasa de aprobación es alta
+(99,0\,\% frente a 97,6\,\% en las urbanas, según el \textit{log} de
+\texttt{02\_modelos.do}). Ese peso rural maquillaba parte de la brecha en el
+promedio nacional; al comparar solo dentro de la misma zona, aparece la
+diferencia urbana completa.
+
+\paragraph{Con controles del estudiante (M3, modelo principal).} Al agregar sexo,
+edad y nivel, la brecha baja a \textbf{0,49 pp} (IC 95\,\%: $-0{,}52$ a
+$-0{,}45$). Es decir, unos 0,22 pp de la brecha de M2 se asocian a que los
+estudiantes de la educación pública tienen otra composición de edad y nivel.
+Los controles se comportan como esperábamos: cada año adicional de edad, dentro
+del mismo grado, se asocia a 1,79 pp menos de probabilidad de aprobar, lo que
+refleja que los estudiantes con rezago (que ya repitieron) tienen más riesgo de
+volver a reprobar; y las mujeres tienen una probabilidad de aprobar 0,81 pp
+mayor que los hombres.
+
+\paragraph{¿Es económicamente importante?} Un efecto de 0,49 pp parece pequeño
+frente a una tasa de aprobación cercana al 98\,\%. Pero lo relevante es la
+reprobación: en los particulares subvencionados reprueba el 1,64\,\% de los
+evaluados, así que 0,49 pp adicionales equivalen a cerca de un \textbf{30\,\%
+más de reprobación relativa}. Aplicado a los 1.077.038 estudiantes evaluados de
+la educación pública, corresponde a unos 5.300 estudiantes más que reprueban el
+año de lo que se esperaría con la tasa de un particular subvencionado de la
+misma región, zona, sexo, edad y nivel. Si además se cuentan los retiros, son
+unos 13.000.
+
+\paragraph{Robustez: retirados como no aprobados (M4).} Con la definición amplia
+la brecha se duplica, a 1,21 pp. Es decir, buena parte de la diferencia entre
+ambos tipos de establecimiento no está en quienes reprueban sino en quienes
+abandonan el año: la educación pública tiene 1,65\,\% de retirados frente a
+0,92\,\% en los particulares subvencionados (tabla~\ref{tab:desc}). Medir solo la
+reprobación subestima la brecha.
+
+\paragraph{Municipal y SLEP por separado (M5).} Los coeficientes son
+prácticamente iguales: $-0{,}48$ pp para municipales y $-0{,}50$ pp para SLEP,
+con intervalos de confianza que se traslapan. En 2025 no vemos diferencias en
+aprobación entre los establecimientos que ya pasaron a un SLEP y los que siguen
+en manos municipales, una vez que se compara dentro de región y zona.
+
+\paragraph{Ajuste del modelo.} Los $R^2$ son muy bajos (0,017 en M3). Es normal:
+la aprobación depende sobre todo de factores individuales y familiares que la
+base no registra. El objetivo del modelo no es predecir quién aprueba, sino
+medir la diferencia promedio entre tipos de establecimiento.
+
+% ------------------------------------------------------------------------------
+\section{Limitaciones}\label{sec:limitaciones}
+% ------------------------------------------------------------------------------
+
+\begin{enumerate}
+  \item \textbf{Asociación, no causalidad.} Las familias eligen el colegio y los
+        particulares subvencionados pueden haber seleccionado estudiantes en
+        el pasado, por lo que ambos grupos difieren en características que no
+        observamos. La base no trae nivel socioeconómico ni educación de los
+        padres, y es probable que esas variables expliquen parte de la brecha.
+        Por eso decimos que estudiar en un colegio público \emph{se asocia} a una
+        menor aprobación, no que la \emph{cause}.
+  \item \textbf{La aprobación la decide cada colegio.} La promoción se resuelve
+        según el reglamento de evaluación de cada establecimiento. Una tasa de
+        aprobación más alta no implica necesariamente más aprendizaje; puede
+        reflejar criterios de promoción distintos. Una medida estandarizada,
+        como el SIMCE, complementaría el análisis.
+  \item \textbf{Errores estándar.} Usamos los errores estándar por defecto de
+        \texttt{regress}. En un modelo de probabilidad lineal los errores son
+        heterocedásticos por construcción, y los estudiantes de un mismo colegio
+        comparten shocks. Agrupar los errores por establecimiento
+        (\texttt{vce(cluster rbd)}) daría intervalos más anchos. Con 2,6
+        millones de observaciones es poco probable que cambie la significancia,
+        pero los intervalos de la figura~\ref{fig:coef} son demasiado estrechos.
+  \item \textbf{Un solo coeficiente para todo el país.} El modelo impone la misma
+        brecha en zonas urbanas y rurales, pero la figura~\ref{fig:brecha}
+        muestra que el signo cambia. Como el 91\,\% de los estudiantes está en
+        zonas urbanas, el coeficiente de $-0{,}49$ pp describe sobre todo lo
+        que pasa en las ciudades. Una extensión natural es interactuar
+        \texttt{publico} con \texttt{rural}.
+  \item \textbf{Modelo lineal.} Con probabilidades cercanas a 1, el modelo lineal
+        puede predecir valores mayores que 1 (la constante de M3 es 1,09). No
+        afecta la interpretación de la diferencia promedio, pero un logit o
+        probit serviría como verificación.
+  \item \textbf{Trasladados y un solo año.} Excluimos a los trasladados, cuya
+        situación final queda en otro establecimiento, y usamos solo el año
+        2025. Si los estudiantes en riesgo se trasladan más desde un tipo de
+        establecimiento, la brecha podría estar sesgada.
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+\section{Conclusión}\label{sec:conclusion}
+% ------------------------------------------------------------------------------
+
+Sí: comparando dentro de una misma región y zona, los estudiantes de
+establecimientos públicos tienen una tasa de aprobación menor que los de
+particulares subvencionados. En el modelo principal la diferencia es de 0,49 pp,
+pequeña frente a tasas cercanas al 98\,\%, pero equivalente a cerca de un 30\,\%
+más de reprobación relativa y a unos 5.300 estudiantes al año. La brecha se
+duplica si se cuentan los retiros, y es igual para municipales y SLEP.
+
+Dos hallazgos matizan el resultado. Primero, controlar por territorio no reduce
+la brecha, como esperábamos, sino que la aumenta, porque la educación pública
+rural tiene tasas de aprobación altas. Segundo, la brecha es un fenómeno urbano:
+en la mayoría de las regiones, la educación pública rural aprueba más que la
+particular subvencionada. Para la política pública, esto sugiere focalizar el
+apoyo en los establecimientos públicos urbanos y en la retención de estudiantes
+durante el año, más que en la reprobación en sí. Como la base no tiene el nivel
+socioeconómico de los estudiantes, estos resultados deben leerse como una
+asociación y no como el efecto del tipo de establecimiento.
+
+% ------------------------------------------------------------------------------
+\appendix
+\section{Cómo reproducir el análisis}\label{sec:reproducir}
+% ------------------------------------------------------------------------------
+
+Todo se reproduce desde los datos crudos corriendo los scripts en orden, desde
+la raíz del repositorio:
+
+{\raggedright
+\begin{enumerate}
+  \item \texttt{Scripts/00\_descomprimir.R} (R): extrae el CSV del archivo
+        \texttt{.rar} original.
+  \item \texttt{Scripts/01\_limpieza.do} (Stata): filtros, variables y base
+        limpia (\texttt{rendimiento\_limpio.dta}); exporta las tasas por región,
+        zona y dependencia a Excel.
+  \item \texttt{Scripts/02\_modelos.do} (Stata): estima M1 a M5 y exporta los
+        coeficientes a \texttt{coef\_publico.xlsx}.
+  \item \texttt{Scripts/03\_graficos.R} (R): genera las tres figuras.
+  \item \texttt{Scripts/04\_tablas.R} (R): genera las dos tablas en LaTeX.
+  \item \texttt{pdflatex informe.tex} (dos veces): genera este informe.
+\end{enumerate}
+}
+
+\paragraph{División entre R y Stata.} Seguimos el patrón ``Stata estima, R
+comunica''. Stata hace la limpieza y la estimación: maneja bien una base de
+3,5 millones de registros, sus \textit{logs} dejan registro de cada filtro y
+\texttt{regress} con variables \texttt{i.} estima los efectos fijos
+directamente. R se encarga de las figuras (\texttt{ggplot2}) y de escribir las
+tablas en LaTeX. El puente entre ambos son archivos en disco: Stata exporta a
+Excel las tasas agregadas y los coeficientes, y R los lee con \texttt{readxl}.
+
+\begin{thebibliography}{9}
+\bibitem{mineduc}
+Centro de Estudios MINEDUC (2026). \textit{Rendimiento por estudiante 2025}.
+Datos abiertos del Ministerio de Educación de Chile.
+\url{https://datosabiertos.mineduc.cl/rendimiento-por-estudiante-2/}.
+Descargado el 12 de noviembre de 2026.
+
+\bibitem{angrist}
+Angrist, J. D. y Pischke, J.-S. (2009). \textit{Mostly Harmless Econometrics:
+An Empiricist's Companion}. Princeton University Press.
+
+\bibitem{ggplot}
+Wickham, H. (2016). \textit{ggplot2: Elegant Graphics for Data Analysis}.
+Springer.
+
+\bibitem{r}
+R Core Team. \textit{R: A Language and Environment for Statistical Computing}.
+R Foundation for Statistical Computing, Viena.
+
+\bibitem{stata}
+StataCorp. \textit{Stata Statistical Software}. College Station, TX: StataCorp LLC.
+\end{thebibliography}
+
+\end{document}
