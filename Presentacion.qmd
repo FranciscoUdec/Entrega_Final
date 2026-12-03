@@ -60,10 +60,7 @@ una misma región y ruralidad?
   nivel, sexo y edad
 :::
 
-::: notes
-1 minuto. Plantear la pregunta y por qué la comparación simple puede
-engañar.
-:::
+
 
 ## Los datos
 
@@ -87,23 +84,14 @@ por_grupo |>
 :::
 :::::
 
-::: notes
-30 segundos. Fuente, población y período. Se excluyen trasladados; los
-retirados solo entran en la prueba de robustez (M4).
-:::
+
 
 ## En lo urbano, la pública aprueba menos
 
 ![](output/figuras/fig2_brecha_region_zona.png){fig-align="center"
 height="500px"}
 
-::: notes
-1 min 30 s. Cada barra es la tasa de la pública menos la de la
-particular subvencionada, en puntos porcentuales, dentro de una región y
-zona. En lo urbano todas son negativas; en lo rural la brecha cambia de
-signo según la región. Se omiten celdas con menos de 100 evaluados en
-algún grupo.
-:::
+
 
 ## Con controles: `r pp(m3$coef)` pp en la pública {.smaller}
 
@@ -122,14 +110,7 @@ El modelo principal es **M3**: a igual región, zona, nivel, sexo y edad,
 la probabilidad de aprobar en la pública es `r pp(abs(m3$coef))` puntos
 porcentuales **menor** que en la particular subvencionada.
 
-::: notes
-1 minuto. Modelo de probabilidad lineal (MCO): aprueba = b0 +
-b1*publico + b2*mujer + b3\*edad + nivel + región x zona + error. b1 x
-100 = diferencia en puntos porcentuales. M1 sin controles; M2 con
-efectos fijos región x zona; M3 + controles; M4 cuenta retirados como no
-aprobados; M5 separa Municipal y SLEP. Intervalo = coeficiente +/- 1,96
-errores estándar.
-:::
+
 
 ## Conclusión
 
@@ -139,10 +120,7 @@ errores estándar.
 - **Limitaciones:** es una asociación, no un efecto causal; errores
   estándar sin agrupar por establecimiento
 
-::: notes
-1 minuto. Volver a la pregunta de la primera slide y responderla en una
-frase.
-:::
+
 
 ##  {background-color="#0072B2"}
 
