@@ -3,7 +3,15 @@
 % Proyecto final: Rendimiento escolar 2025 - Educación pública vs.
 % particular subvencionada
 % Autores: Francisco Inostroza y Sebastián Navarrete
+%
+% Compilar desde la raíz del repositorio (dos veces, para que \ref no quede
+% como ??):
+%   pdflatex informe.tex
+%   pdflatex informe.tex
+% Las figuras se leen de Output/figuras: las genera Scripts/03_graficos.R.
 % ==============================================================================
+% -----------------------------------------------------------------------------
+% PREÁMBULO: todo lo que va antes de \begin{document} configura; nada se imprime.
 % -----------------------------------------------------------------------------
 \documentclass[12pt]{article}
 
@@ -19,11 +27,6 @@
 \usepackage{graphicx}                  % imágenes (\includegraphics)
 \usepackage{float}                     % opción [H] para figuras y tablas
 \usepackage{booktabs}                  % líneas de tabla (\toprule, \midrule...)
-
-% siunitx: las tablas que escribe Scripts/04_tablas.R ponen cada número dentro
-% de \num{...}; este paquete imprime la coma decimal y el punto de miles.
-\usepackage{siunitx}
-\sisetup{output-decimal-marker={,}, group-separator={.}, group-minimum-digits=4}
 
 \usepackage[hidelinks]{hyperref}       % siempre el último paquete
 
@@ -156,27 +159,18 @@ rezago escolar, que es justamente lo que queremos controlar.
 
 \subsection{Estadística descriptiva}
 
-La tabla~\ref{tab:desc} resume la muestra por dependencia. El 58,7\,\% de los
-estudiantes asiste a un particular subvencionado. Las tasas de aprobación son
-altas en todos los grupos (sobre 97,7\,\%), pero la educación pública aprueba
-algo menos y tiene más retirados, por lo que la diferencia se amplía con la
-definición amplia. La columna de ruralidad muestra el punto que motiva la
-comparación dentro de zona: el 15,6\,\% de los estudiantes de la educación
-pública está en un establecimiento rural, frente a solo 4,1\,\% en los
-particulares subvencionados.
+Según el \textit{log} de \texttt{01\_limpieza.do}, el 58,7\,\% de los
+estudiantes de la muestra asiste a un particular subvencionado (1.555.036), el
+26,4\,\% a un municipal (699.446) y el 14,9\,\% a un SLEP (395.623). Las tasas
+de aprobación son altas en todos los grupos: 98,36\,\% en los particulares
+subvencionados, 97,89\,\% en los municipales y 97,74\,\% en los SLEP. La
+educación pública, además, tiene más retirados (1,65\,\% de sus estudiantes,
+frente a 0,92\,\% en los particulares subvencionados), por lo que la diferencia
+se amplía con la definición amplia: 96,22\,\% frente a 97,46\,\%.
 
-\begin{table}[H]
-\centering
-\caption{La educación pública aprueba algo menos, tiene más retirados y es mucho más rural}
-\label{tab:desc}
-\small
-\input{Output/tablas/tabla_descriptivos.tex}
-\par\smallskip{\footnotesize \textit{Nota:} Básica y media regular de niños y jóvenes, año escolar 2025. Tasa de
-aprobación: promovidos sobre promovidos más reprobados. Tasa amplia: promovidos
-sobre el total, contando a los retirados como no aprobados. Fuente: MINEDUC,
-Rendimiento por estudiante 2025. Elaboración propia con
-\texttt{01\_limpieza.do} y \texttt{04\_tablas.R}.\par}
-\end{table}
+La ruralidad muestra el punto que motiva la comparación dentro de zona: el
+15,6\,\% de los estudiantes de la educación pública está en un establecimiento
+rural, frente a solo 4,1\,\% en los particulares subvencionados.
 
 % ------------------------------------------------------------------------------
 \section{Metodología}\label{sec:metodo}
@@ -258,26 +252,11 @@ MINEDUC, Rendimiento por estudiante 2025. Elaboración propia con
 
 \subsection{Resultados de la regresión}
 
-La tabla~\ref{tab:modelos} presenta el coeficiente de \texttt{publico} en cada
-modelo y la figura~\ref{fig:coef} lo muestra con su intervalo de confianza.
-
-\begin{table}[H]
-\centering
-\caption{Estudiar en un establecimiento público se asocia a una probabilidad de
-aprobar alrededor de 0,5 pp menor}
-\label{tab:modelos}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\input{Output/tablas/tabla_modelos.tex}
-\par\smallskip{\footnotesize \textit{Nota:} Modelos de probabilidad lineal estimados por MCO. Variable dependiente:
-\texttt{aprueba} (1 = promovido, 0 = reprobado); M4 usa \texttt{aprueba\_amplia}
-(retirados = 0). Categoría base: particular subvencionado. Coeficientes y
-errores estándar multiplicados por 100 (puntos porcentuales). Controles: sexo,
-edad y nivel-grado. EF: efectos fijos. Los $R^2$ son 0,0004 (M1), 0,0012 (M2),
-0,0171 (M3 y M5) y 0,0258 (M4). Todos los coeficientes son significativos al
-1\,\%. Fuente: MINEDUC, Rendimiento por estudiante 2025. Elaboración propia con
-\texttt{02\_modelos.do} y \texttt{04\_tablas.R}.\par}
-\end{table}
+La figura~\ref{fig:coef} presenta el coeficiente de \texttt{publico} en cada
+modelo, en puntos porcentuales y con su intervalo de confianza al 95\,\%. Los
+valores exactos están en el \textit{log} de \texttt{02\_modelos.do} y en
+\texttt{coef\_publico.xlsx}, que exporta ese mismo script. Todos los
+coeficientes son significativos al 1\,\%.
 
 \begin{figure}[H]
 \centering
@@ -298,7 +277,7 @@ particulares subvencionados (97,83\,\% frente a 98,36\,\%).
 \paragraph{Dentro de región y zona (M2).} Al comparar dentro de cada celda la
 brecha \emph{crece} a 0,71 pp. Esto va en contra de lo que esperábamos en la
 propuesta, donde anticipamos que la brecha se achicaría. La explicación está en
-la tabla~\ref{tab:desc} y la figura~\ref{fig:tasas}: la educación pública está
+la sección de estadística descriptiva y la figura~\ref{fig:tasas}: la educación pública está
 sobrerrepresentada en zonas rurales, y ahí su tasa de aprobación es alta
 (99,0\,\% frente a 97,6\,\% en las urbanas, según el \textit{log} de
 \texttt{02\_modelos.do}). Ese peso rural maquillaba parte de la brecha en el
@@ -329,7 +308,7 @@ unos 13.000.
 la brecha se duplica, a 1,21 pp. Es decir, buena parte de la diferencia entre
 ambos tipos de establecimiento no está en quienes reprueban sino en quienes
 abandonan el año: la educación pública tiene 1,65\,\% de retirados frente a
-0,92\,\% en los particulares subvencionados (tabla~\ref{tab:desc}). Medir solo la
+0,92\,\% en los particulares subvencionados. Medir solo la
 reprobación subestima la brecha.
 
 \paragraph{Municipal y SLEP por separado (M5).} Los coeficientes son
@@ -422,7 +401,6 @@ la raíz del repositorio:
   \item \texttt{Scripts/02\_modelos.do} (Stata): estima M1 a M5 y exporta los
         coeficientes a \texttt{coef\_publico.xlsx}.
   \item \texttt{Scripts/03\_graficos.R} (R): genera las tres figuras.
-  \item \texttt{Scripts/04\_tablas.R} (R): genera las dos tablas en LaTeX.
   \item \texttt{pdflatex informe.tex} (dos veces): genera este informe.
 \end{enumerate}
 }
@@ -431,8 +409,7 @@ la raíz del repositorio:
 comunica''. Stata hace la limpieza y la estimación: maneja bien una base de
 3,5 millones de registros, sus \textit{logs} dejan registro de cada filtro y
 \texttt{regress} con variables \texttt{i.} estima los efectos fijos
-directamente. R se encarga de las figuras (\texttt{ggplot2}) y de escribir las
-tablas en LaTeX. El puente entre ambos son archivos en disco: Stata exporta a
+directamente. R se encarga de las figuras (\texttt{ggplot2}). El puente entre ambos son archivos en disco: Stata exporta a
 Excel las tasas agregadas y los coeficientes, y R los lee con \texttt{readxl}.
 
 \begin{thebibliography}{9}
