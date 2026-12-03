@@ -1,0 +1,153 @@
+---
+title: "Aprobación escolar: pública vs. particular"
+subtitle: "Proyecto final · Fundamentos de Programación para Análisis Económico"
+author: "Francisco Inostroza y Sebastián Navarrete"
+date: "2026-12-03"
+lang: es
+format:
+  revealjs: 
+    theme: simple
+    slide-number: true
+    embed-resources: true
+    footer: "Proyecto final · FPPE 2026"
+execute:
+  echo: false
+  warning: false
+  message: false
+editor: 
+  markdown: 
+    wrap: 72
+---
+
+```{r}
+#| label: setup
+# Este chunk no muestra nada: carga paquetes y datos para el resto de la
+# presentación. Lee lo que producen los scripts (no limpia ni estima nada).
+library(readxl)
+library(dplyr)
+
+# Tasas por región, zona y dependencia (salida de 01_limpieza.do)
+tasas <- read_excel("data/processed/tasas_region_rural_dependencia.xlsx")
+
+# Pública = Municipal + SLEP (dependencia != 0). Tasa ponderada por evaluados.
+por_grupo <- tasas |>
+  mutate(grupo = if_else(dependencia == 0, "Particular subvencionado", "Pública")) |>
+  group_by(grupo) |>
+  summarise(tasa = 100 * sum(tasa_aprob * n_eval) / sum(n_eval),
+            n    = sum(n_eval))
+
+# Coeficientes de los modelos (salida de 02_modelos.do), en proporciones
+coefs <- read_excel("output/tablas/coef_publico.xlsx")
+
+# Pasa una proporción a puntos porcentuales con coma decimal
+pp <- function(x) format(round(100 * x, 2), decimal.mark = ",")
+
+m3 <- filter(coefs, modelo == "M3")
+```
+
+## La pregunta
+
+¿Los estudiantes de colegios públicos tienen una menor tasa de
+aprobación que los de particulares subvencionados, comparando dentro de
+una misma región y ruralidad?
+
+::: incremental
+- Comparamos colegios **públicos** (Municipal + SLEP) con **particulares
+  subvencionados**
+- La diferencia simple puede reflejar *dónde* están los colegios y *qué*
+  estudiantes atienden
+- Por eso comparamos **dentro de cada región y zona**, controlando por
+  nivel, sexo y edad
+:::
+
+::: notes
+1 minuto. Plantear la pregunta y por qué la comparación simple puede
+engañar.
+:::
+
+## Los datos
+
+::::: columns
+::: {.column width="50%"}
+- **Fuente:** MINEDUC, Rendimiento por estudiante 2025
+- **Población:** básica y media regular, niños y jóvenes
+- **Resultado:** promovido (1) vs. reprobado (0)
+- **Estudiantes:**
+  `r format(sum(por_grupo$n), big.mark = ".", decimal.mark = ",")`
+:::
+
+::: {.column width="50%"}
+```{r}
+por_grupo |>
+  transmute(Colegio = grupo,
+            Estudiantes = format(n, big.mark = ".", decimal.mark = ","),
+            `Aprobación (%)` = format(round(tasa, 1), decimal.mark = ",")) |>
+  tinytable::tt()
+```
+:::
+:::::
+
+::: notes
+30 segundos. Fuente, población y período. Se excluyen trasladados; los
+retirados solo entran en la prueba de robustez (M4).
+:::
+
+## En lo urbano, la pública aprueba menos
+
+![](output/figuras/fig2_brecha_region_zona.png){fig-align="center"
+height="500px"}
+
+::: notes
+1 min 30 s. Cada barra es la tasa de la pública menos la de la
+particular subvencionada, en puntos porcentuales, dentro de una región y
+zona. En lo urbano todas son negativas; en lo rural la brecha cambia de
+signo según la región. Se omiten celdas con menos de 100 evaluados en
+algún grupo.
+:::
+
+## Con controles: `r pp(m3$coef)` pp en la pública {.smaller}
+
+```{r}
+coefs |>
+  transmute(Modelo = modelo,
+            Especificación = descripcion,
+            Grupo = termino,
+            `Diferencia (pp)` = pp(coef),
+            `IC 95 % (pp)` = paste0("[", pp(ic_inf), "; ", pp(ic_sup), "]")) |>
+  tinytable::tt() |>
+  tinytable::style_tt(fontsize = 0.85)
+```
+
+El modelo principal es **M3**: a igual región, zona, nivel, sexo y edad,
+la probabilidad de aprobar en la pública es `r pp(abs(m3$coef))` puntos
+porcentuales **menor** que en la particular subvencionada.
+
+::: notes
+1 minuto. Modelo de probabilidad lineal (MCO): aprueba = b0 +
+b1*publico + b2*mujer + b3\*edad + nivel + región x zona + error. b1 x
+100 = diferencia en puntos porcentuales. M1 sin controles; M2 con
+efectos fijos región x zona; M3 + controles; M4 cuenta retirados como no
+aprobados; M5 separa Municipal y SLEP. Intervalo = coeficiente +/- 1,96
+errores estándar.
+:::
+
+## Conclusión
+
+- La pública aprueba **menos** que la particular subvencionada, también
+  con controles (M3)
+- La diferencia es **pequeña**: ambos grupos aprueban cerca de 98 %
+- **Limitaciones:** es una asociación, no un efecto causal; errores
+  estándar sin agrupar por establecimiento
+
+::: notes
+1 minuto. Volver a la pregunta de la primera slide y responderla en una
+frase.
+:::
+
+##  {background-color="#0072B2"}
+
+::: {style="text-align:center; margin-top:2em; color:white;"}
+### Gracias {style="color:white;"}
+
+Preguntas
+:::
