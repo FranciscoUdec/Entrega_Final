@@ -14,6 +14,7 @@ dentro de una misma región y ruralidad?
 
 - `data/raw/2025_Rendimiento_por_estudiante.csv`: Base de Rendimiento por
   Estudiante 2025 del MINEDUC (SIGE), descargada el 12 de noviembre de 2026.
+- `https://datosabiertos.mineduc.cl/rendimiento-por-estudiante-2/`: Fuente de datos
 
 ## Cómo correrlo
 
@@ -47,6 +48,10 @@ dentro de una misma región y ruralidad?
 │   ├── tablas/      # coef_publico.xlsx
 │   └── figuras/     # fig1, fig2, fig3 (.png)
 ├── Hito01.pdf
+├── Presenntacion.qmd
+├── Presentacion.html
+├── Informe.pdf
+├── Informe.tex
 ├── README.md
 └── Entrega_Final.Rproj
 ```
