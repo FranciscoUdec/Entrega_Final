@@ -63,5 +63,5 @@ Francisco Inostroza y Sebastián Navarrete — Noviembre 2026
 
 ## Declaración de autoría y uso de IA
 - Herramienta utilizada: Gemini
-- Para qué la usé: Para corregir la redaccion del informe en latex.
+- Para qué la usé: Para corregir la redaccion del informe en latex y los scripts en general.
 - Verificación: confirmo que entiendo y puedo explicar todo lo que entrego.
