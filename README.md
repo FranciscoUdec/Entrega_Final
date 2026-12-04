@@ -53,6 +53,7 @@ dentro de una misma región y ruralidad?
 ├── Informe.pdf
 ├── Informe.tex
 ├── README.md
+├── informe.zip
 └── Entrega_Final.Rproj
 ```
 
